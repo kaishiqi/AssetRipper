@@ -17,7 +17,7 @@ internal class AudioReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/audio-report.json";
 
 	[Test]
-	public void DecodableAudioIsReported()
+	public async Task DecodableAudioIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(new UnityVersion(3, 5));
@@ -29,18 +29,16 @@ internal class AudioReportTests
 		Export(fileSystem, collection);
 
 		string report = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(report, Does.Contain("\"Name\": \"TestClip\""));
-			Assert.That(report, Does.Contain("\"Container\": \"wav\""));
-			Assert.That(report, Does.Contain("\"CanDecode\": true"));
-			Assert.That(report, Does.Contain("\"ExportedExtension\": \"wav\""));
-			Assert.That(report, Does.Contain("\"TotalCount\": 1"));
-		}
+		await Assert.That(report).Contains("\"Name\": \"TestClip\"");
+		await Assert.That(report).Contains("\"Container\": \"wav\"");
+		await Assert.That(report).Contains("\"CanDecode\": true");
+		await Assert.That(report).Contains("\"ExportedExtension\": \"wav\"");
+		await Assert.That(report).Contains("\"TotalCount\": 1");
+
 	}
 
 	[Test]
-	public void MissingAudioDataFallsBackToYamlAndIsReported()
+	public async Task MissingAudioDataFallsBackToYamlAndIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(new UnityVersion(3, 5));
@@ -50,13 +48,11 @@ internal class AudioReportTests
 		Export(fileSystem, collection);
 
 		string report = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(report, Does.Contain("\"Name\": \"EmptyClip\""));
-			Assert.That(report, Does.Contain("\"CanDecode\": false"));
-			Assert.That(report, Does.Contain("\"ExportedExtension\": \"asset\""));
-			Assert.That(report, Does.Contain("could not be found"));
-		}
+		await Assert.That(report).Contains("\"Name\": \"EmptyClip\"");
+		await Assert.That(report).Contains("\"CanDecode\": false");
+		await Assert.That(report).Contains("\"ExportedExtension\": \"asset\"");
+		await Assert.That(report).Contains("could not be found");
+
 	}
 
 	private static void Export(VirtualFileSystem fileSystem, ProcessedAssetCollection collection)

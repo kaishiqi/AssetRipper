@@ -7,81 +7,75 @@ namespace AssetRipper.Assets.Tests;
 public class SceneDefinitionTests
 {
 	[Test]
-	public void FromName_CreatesSceneDefinitionWithName()
+	public async Task FromName_CreatesSceneDefinitionWithName()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
-		Assert.That(sceneDefinition.Name, Is.EqualTo("testScene"));
+		await Assert.That(sceneDefinition.Name).IsEqualTo("testScene");
 	}
 
 	[Test]
-	public void FromName_CreatesSceneDefinitionWithGuid()
+	public async Task FromName_CreatesSceneDefinitionWithGuid()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
-		Assert.That(sceneDefinition.GUID, Is.Not.EqualTo(UnityGuid.Zero));
+		await Assert.That(sceneDefinition.GUID).IsNotEqualTo(UnityGuid.Zero);
 	}
 
 	[Test]
-	public void FromPath_CreatesSceneDefinitionWithPath()
-	{
-		SceneDefinition sceneDefinition = SceneDefinition.FromPath("Assets/Scenes/testScene");
-		Assert.That(sceneDefinition.Path, Is.EqualTo("Assets/Scenes/testScene"));
-	}
-
-	[Test]
-	public void FromPath_CreatesSceneDefinitionWithGuid()
-	{
-		SceneDefinition sceneDefinition = SceneDefinition.FromPath("Assets/Scenes/testScene");
-		Assert.That(sceneDefinition.GUID, Is.Not.EqualTo(UnityGuid.Zero));
-	}
-
-	[Test]
-	public void FromName_ProducesStableGuid()
+	public async Task FromName_ProducesStableGuid()
 	{
 		UnityGuid first = SceneDefinition.FromName("testScene").GUID;
 		UnityGuid second = SceneDefinition.FromName("testScene").GUID;
 		UnityGuid other = SceneDefinition.FromName("otherScene").GUID;
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(first, Is.EqualTo(second));
-			Assert.That(first, Is.Not.EqualTo(other));
-		}
+		await Assert.That(first).IsEqualTo(second);
+		await Assert.That(first).IsNotEqualTo(other);
 	}
 
 	[Test]
-	public void FromPath_ProducesStableGuid()
+	public async Task FromPath_CreatesSceneDefinitionWithPath()
+	{
+		SceneDefinition sceneDefinition = SceneDefinition.FromPath("Assets/Scenes/testScene");
+		await Assert.That(sceneDefinition.Path).IsEqualTo("Assets/Scenes/testScene");
+	}
+
+	[Test]
+	public async Task FromPath_CreatesSceneDefinitionWithGuid()
+	{
+		SceneDefinition sceneDefinition = SceneDefinition.FromPath("Assets/Scenes/testScene");
+		await Assert.That(sceneDefinition.GUID).IsNotEqualTo(UnityGuid.Zero);
+	}
+
+	[Test]
+	public async Task FromPath_ProducesStableGuid()
 	{
 		UnityGuid first = SceneDefinition.FromPath("Assets/Scenes/testScene").GUID;
 		UnityGuid second = SceneDefinition.FromPath("Assets/Scenes/testScene").GUID;
 		UnityGuid other = SceneDefinition.FromPath("Assets/Scenes/otherScene").GUID;
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(first, Is.EqualTo(second));
-			Assert.That(first, Is.Not.EqualTo(other));
-		}
+		await Assert.That(first).IsEqualTo(second);
+		await Assert.That(first).IsNotEqualTo(other);
 	}
 
 	[Test]
-	public void ExplicitGuidIsNotOverridden()
+	public async Task ExplicitGuidIsNotOverridden()
 	{
 		UnityGuid guid = UnityGuid.Parse("0123456789abcdef0123456789abcdef");
 		SceneDefinition sceneDefinition = SceneDefinition.FromPath("Assets/Scenes/testScene", guid);
-		Assert.That(sceneDefinition.GUID, Is.EqualTo(guid));
+		await Assert.That(sceneDefinition.GUID).IsEqualTo(guid);
 	}
 
 	[Test]
-	public void AddCollection_AddsCollectionToSceneDefinition()
+	public async Task AddCollection_AddsCollectionToSceneDefinition()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
 		AssetCollection mockAssetCollection = CreateCollection();
 		sceneDefinition.AddCollection(mockAssetCollection);
-		Assert.That(sceneDefinition.Collections, Has.Count.EqualTo(1));
-		Assert.That(sceneDefinition.Collections[0], Is.EqualTo(mockAssetCollection));
+		await Assert.That(sceneDefinition.Collections).Count().IsEqualTo(1);
+		await Assert.That(sceneDefinition.Collections[0]).IsEqualTo(mockAssetCollection);
 	}
 
 	[Test]
-	public void AddCollection_ThrowsWhenAssetCollectionIsPartOfDifferentScene()
+	public async Task AddCollection_ThrowsWhenAssetCollectionIsPartOfDifferentScene()
 	{
 		SceneDefinition sceneDefinition1 = SceneDefinition.FromName("testScene1");
 		AssetCollection mockAssetCollection1 = CreateCollection();
@@ -91,12 +85,12 @@ public class SceneDefinitionTests
 		AssetCollection mockAssetCollection2 = CreateCollection();
 		sceneDefinition2.AddCollection(mockAssetCollection2);
 
-		Assert.Throws<InvalidOperationException>(() =>
-			sceneDefinition1.AddCollection(mockAssetCollection2));
+		await Assert.ThrowsAsync<InvalidOperationException>(() =>
+			Task.Run(() => sceneDefinition1.AddCollection(mockAssetCollection2)));
 	}
 
 	[Test]
-	public void RemoveCollection_RemovesCollectionFromSceneDefinition()
+	public async Task RemoveCollection_RemovesCollectionFromSceneDefinition()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
 		AssetCollection mockAssetCollection = CreateCollection();
@@ -104,11 +98,11 @@ public class SceneDefinitionTests
 
 		sceneDefinition.RemoveCollection(mockAssetCollection);
 
-		Assert.That(sceneDefinition.Collections, Is.Empty);
+		await Assert.That(sceneDefinition.Collections).IsEmpty();
 	}
 
 	[Test]
-	public void RemoveCollection_ThrowsWhenCollectionNotPartOfSceneDefinition()
+	public async Task RemoveCollection_ThrowsWhenCollectionNotPartOfSceneDefinition()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
 		AssetCollection mockAssetCollection1 = CreateCollection();
@@ -116,13 +110,13 @@ public class SceneDefinitionTests
 
 		sceneDefinition.AddCollection(mockAssetCollection1);
 
-		Assert.Throws<ArgumentException>(() =>
-			sceneDefinition.RemoveCollection(mockAssetCollection2));
+		await Assert.ThrowsAsync<ArgumentException>(() =>
+			Task.Run(() => sceneDefinition.RemoveCollection(mockAssetCollection2)));
 
 	}
 
 	[Test]
-	public void RemoveCollection_DeletesAssetCollectionSceneReference()
+	public async Task RemoveCollection_DeletesAssetCollectionSceneReference()
 	{
 		SceneDefinition sceneDefinition = SceneDefinition.FromName("testScene");
 		AssetCollection mockAssetCollection = CreateCollection();
@@ -130,7 +124,7 @@ public class SceneDefinitionTests
 
 		sceneDefinition.RemoveCollection(mockAssetCollection);
 
-		Assert.That(mockAssetCollection.Scene, Is.Null);
+		await Assert.That(mockAssetCollection.Scene).IsNull();
 	}
 
 	private static AssetCollection CreateCollection()

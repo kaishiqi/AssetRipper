@@ -14,7 +14,7 @@ internal class DynamicFontAtlasPostProcessorTests
 	private const string AtlasGuid = "0123456789abcdef0123456789abcdef";
 
 	[Test]
-	public void DynamicFontAtlasMetaIsAdjusted()
+	public async Task DynamicFontAtlasMetaIsAdjusted()
 	{
 		VirtualFileSystem fileSystem = new();
 		CreateFontAsset(fileSystem);
@@ -24,21 +24,19 @@ internal class DynamicFontAtlasPostProcessorTests
 
 		string meta = fileSystem.File.ReadAllText(AtlasMetaPath);
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(meta, Does.Contain("textureType: 10"));
-			Assert.That(meta, Does.Contain("textureCompression: 0"));
-			Assert.That(meta, Does.Contain("isReadable: 1"));
-			Assert.That(meta, Does.Contain("sRGBTexture: 0"));
-			Assert.That(meta, Does.Contain("alphaIsTransparency: 1"));
-			Assert.That(json, Does.Contain("\"ModifiedMetaCount\": 1"));
-			Assert.That(json, Does.Contain("\"MissingAtlasCount\": 0"));
-			Assert.That(json, Does.Contain("Assets/Font/MyFont.asset"));
-		}
+		await Assert.That(meta).Contains("textureType: 10");
+		await Assert.That(meta).Contains("textureCompression: 0");
+		await Assert.That(meta).Contains("isReadable: 1");
+		await Assert.That(meta).Contains("sRGBTexture: 0");
+		await Assert.That(meta).Contains("alphaIsTransparency: 1");
+		await Assert.That(json).Contains("\"ModifiedMetaCount\": 1");
+		await Assert.That(json).Contains("\"MissingAtlasCount\": 0");
+		await Assert.That(json).Contains("Assets/Font/MyFont.asset");
+
 	}
 
 	[Test]
-	public void MissingAtlasIsReported()
+	public async Task MissingAtlasIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		CreateFontAsset(fileSystem);
@@ -46,15 +44,13 @@ internal class DynamicFontAtlasPostProcessorTests
 		DynamicFontAtlasPostProcessor.Process(CreateSettings(), fileSystem);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"MissingAtlasCount\": 1"));
-			Assert.That(json, Does.Contain(AtlasGuid));
-		}
+		await Assert.That(json).Contains("\"MissingAtlasCount\": 1");
+		await Assert.That(json).Contains(AtlasGuid);
+
 	}
 
 	[Test]
-	public void StaticFontAssetIsIgnored()
+	public async Task StaticFontAssetIsIgnored()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(FontDirectory);
@@ -63,11 +59,9 @@ internal class DynamicFontAtlasPostProcessorTests
 
 		DynamicFontAtlasPostProcessor.Process(CreateSettings(), fileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasMetaPath), Does.Contain("textureCompression: 1"));
-			Assert.That(fileSystem.File.ReadAllText(ReportPath), Does.Contain("\"FontAssetCount\": 0"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasMetaPath)).Contains("textureCompression: 1");
+		await Assert.That(fileSystem.File.ReadAllText(ReportPath)).Contains("\"FontAssetCount\": 0");
+
 	}
 
 	private static void CreateFontAsset(VirtualFileSystem fileSystem)

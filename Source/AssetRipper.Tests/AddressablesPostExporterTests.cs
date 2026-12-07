@@ -19,7 +19,7 @@ internal class AddressablesPostExporterTests
 	private const string ReportPath = "/output/AuxiliaryFiles/addressables-report.json";
 
 	[Test]
-	public void AndroidAddressablesFilesAreCopied()
+	public async Task AndroidAddressablesFilesAreCopied()
 	{
 		VirtualFileSystem inputFileSystem = new();
 		inputFileSystem.Directory.Create("/game/assets/aa/Android");
@@ -35,18 +35,16 @@ internal class AddressablesPostExporterTests
 
 		new ExportHandler(new FullConfiguration()).Export(gameData, "/output", outputFileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(outputFileSystem.File.Exists(CatalogPath), Is.True);
-			Assert.That(outputFileSystem.File.Exists(SettingsPath), Is.True);
-			Assert.That(outputFileSystem.File.Exists("/output/ExportedProject/Assets/StreamingAssets/aa/Android/catalog.bundle"), Is.False);
-			Assert.That(outputFileSystem.File.ReadAllText(ReportPath), Does.Contain("\"HasCatalog\": true"));
-			Assert.That(outputFileSystem.File.ReadAllText(ReportPath), Does.Contain("\"HasSettings\": true"));
-		}
+		await Assert.That(outputFileSystem.File.Exists(CatalogPath)).IsTrue();
+		await Assert.That(outputFileSystem.File.Exists(SettingsPath)).IsTrue();
+		await Assert.That(outputFileSystem.File.Exists("/output/ExportedProject/Assets/StreamingAssets/aa/Android/catalog.bundle")).IsFalse();
+		await Assert.That(outputFileSystem.File.ReadAllText(ReportPath)).Contains("\"HasCatalog\": true");
+		await Assert.That(outputFileSystem.File.ReadAllText(ReportPath)).Contains("\"HasSettings\": true");
+
 	}
 
 	[Test]
-	public void InputDirectoryIsScannedWithoutPlatformStructure()
+	public async Task InputDirectoryIsScannedWithoutPlatformStructure()
 	{
 		VirtualFileSystem inputFileSystem = new();
 		inputFileSystem.Directory.Create("/game/assets/aa");
@@ -62,16 +60,14 @@ internal class AddressablesPostExporterTests
 
 		new AddressablesPostExporter(["/game"], inputFileSystem).DoPostExport(gameData, settings, outputFileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(outputFileSystem.File.Exists(CatalogPath), Is.True);
-			Assert.That(outputFileSystem.File.Exists(SettingsPath), Is.True);
-			Assert.That(outputFileSystem.File.ReadAllText(ReportPath), Does.Contain("\"HasCatalog\": true"));
-		}
+		await Assert.That(outputFileSystem.File.Exists(CatalogPath)).IsTrue();
+		await Assert.That(outputFileSystem.File.Exists(SettingsPath)).IsTrue();
+		await Assert.That(outputFileSystem.File.ReadAllText(ReportPath)).Contains("\"HasCatalog\": true");
+
 	}
 
 	[Test]
-	public void MissingAddressablesDirectoryIsReported()
+	public async Task MissingAddressablesDirectoryIsReported()
 	{
 		VirtualFileSystem inputFileSystem = new();
 		inputFileSystem.Directory.Create("/game/assets");
@@ -83,12 +79,10 @@ internal class AddressablesPostExporterTests
 
 		new ExportHandler(new FullConfiguration()).Export(gameData, "/output", outputFileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(outputFileSystem.File.Exists(ReportPath), Is.True);
-			Assert.That(outputFileSystem.File.ReadAllText(ReportPath), Does.Contain("No Addressables"));
-			Assert.That(outputFileSystem.File.Exists(CatalogPath), Is.False);
-		}
+		await Assert.That(outputFileSystem.File.Exists(ReportPath)).IsTrue();
+		await Assert.That(outputFileSystem.File.ReadAllText(ReportPath)).Contains("No Addressables");
+		await Assert.That(outputFileSystem.File.Exists(CatalogPath)).IsFalse();
+
 	}
 
 	private sealed class TestPlatformGameStructure : PlatformGameStructure

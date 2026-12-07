@@ -18,7 +18,7 @@ internal class TexturePlaceholderTests
 	private const string MetaPath = PngPath + ".meta";
 
 	[Test]
-	public void TextureWithoutImageDataGetsPlaceholder()
+	public async Task TextureWithoutImageDataGetsPlaceholder()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -27,26 +27,22 @@ internal class TexturePlaceholderTests
 
 		Export(fileSystem, collection);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists(PngPath), Is.True);
-			Assert.That(fileSystem.File.ReadAllBytes(PngPath).Length, Is.GreaterThan(0));
-			Assert.That(fileSystem.File.Exists(MetaPath), Is.True);
-			Assert.That(texture.Width_C28, Is.EqualTo(0));
-		}
+		await Assert.That(fileSystem.File.Exists(PngPath)).IsTrue();
+		await Assert.That(fileSystem.File.ReadAllBytes(PngPath).Length).IsGreaterThan(0);
+		await Assert.That(fileSystem.File.Exists(MetaPath)).IsTrue();
+		await Assert.That(texture.Width_C28).IsEqualTo(0);
+
 
 		string meta = fileSystem.File.ReadAllText(MetaPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(meta, Does.Contain("isReadable: 1"));
-			Assert.That(meta, Does.Contain("textureCompression: 0"));
-			Assert.That(meta, Does.Contain("textureType: 10"));
-			Assert.That(meta, Does.Contain("sRGBTexture: 0"));
-		}
+		await Assert.That(meta).Contains("isReadable: 1");
+		await Assert.That(meta).Contains("textureCompression: 0");
+		await Assert.That(meta).Contains("textureType: 10");
+		await Assert.That(meta).Contains("sRGBTexture: 0");
+
 	}
 
 	[Test]
-	public void PlaceholderCanBeDisabled()
+	public async Task PlaceholderCanBeDisabled()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -55,15 +51,13 @@ internal class TexturePlaceholderTests
 
 		Export(fileSystem, collection, settings => settings.ExportSettings.ExportTexturePlaceholders = false);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists(PngPath), Is.False);
-			Assert.That(fileSystem.File.Exists(MetaPath), Is.False);
-		}
+		await Assert.That(fileSystem.File.Exists(PngPath)).IsFalse();
+		await Assert.That(fileSystem.File.Exists(MetaPath)).IsFalse();
+
 	}
 
 	[Test]
-	public void RenamedTextureIsReported()
+	public async Task RenamedTextureIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -76,13 +70,11 @@ internal class TexturePlaceholderTests
 		Export(fileSystem, collection);
 
 		string report = fileSystem.File.ReadAllText("/output/AuxiliaryFiles/renamed-textures.json");
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists("/output/ExportedProject/Assets/Texture2D/icon.png"), Is.True);
-			Assert.That(fileSystem.File.Exists("/output/ExportedProject/Assets/Texture2D/icon_0.png"), Is.True);
-			Assert.That(report, Does.Contain("\"OriginalFileName\": \"icon.png\""));
-			Assert.That(report, Does.Contain("\"ExportedFileName\": \"icon_0.png\""));
-		}
+		await Assert.That(fileSystem.File.Exists("/output/ExportedProject/Assets/Texture2D/icon.png")).IsTrue();
+		await Assert.That(fileSystem.File.Exists("/output/ExportedProject/Assets/Texture2D/icon_0.png")).IsTrue();
+		await Assert.That(report).Contains("\"OriginalFileName\": \"icon.png\"");
+		await Assert.That(report).Contains("\"ExportedFileName\": \"icon_0.png\"");
+
 	}
 
 	private static void Export(VirtualFileSystem fileSystem, ProcessedAssetCollection collection, Action<FullConfiguration>? configure = null)

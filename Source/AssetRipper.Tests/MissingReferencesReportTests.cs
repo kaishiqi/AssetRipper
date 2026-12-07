@@ -19,7 +19,7 @@ internal class MissingReferencesReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/missing-references.json";
 
 	[Test]
-	public void MissingShaderReferenceIsReported()
+	public async Task MissingShaderReferenceIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -29,20 +29,18 @@ internal class MissingReferencesReportTests
 		Export(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(MaterialPath), Does.Contain("0000000deadbeef15deadf00d0000000"));
-			Assert.That(json, Does.Contain("Assets/Material/Material.mat"));
-			Assert.That(json, Does.Contain("\"FieldPath\": \"m_Shader\""));
-			Assert.That(json, Does.Contain("\"TargetClassID\": 48"));
-			Assert.That(json, Does.Contain("\"TargetPathID\": 123456789"));
-			Assert.That(json, Does.Contain("\"Reason\": \"AssetNotFound\""));
-			Assert.That(json, Does.Contain("\"TotalCount\": 1"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(MaterialPath)).Contains("0000000deadbeef15deadf00d0000000");
+		await Assert.That(json).Contains("Assets/Material/Material.mat");
+		await Assert.That(json).Contains("\"FieldPath\": \"m_Shader\"");
+		await Assert.That(json).Contains("\"TargetClassID\": 48");
+		await Assert.That(json).Contains("\"TargetPathID\": 123456789");
+		await Assert.That(json).Contains("\"Reason\": \"AssetNotFound\"");
+		await Assert.That(json).Contains("\"TotalCount\": 1");
+
 	}
 
 	[Test]
-	public void NullSourcePointerIsReportedSeparately()
+	public async Task NullSourcePointerIsReportedSeparately()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -53,19 +51,17 @@ internal class MissingReferencesReportTests
 		string json = fileSystem.File.ReadAllText(ReportPath);
 		using JsonDocument document = JsonDocument.Parse(json);
 		JsonElement root = document.RootElement;
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(root.GetProperty("TotalCount").GetInt32(), Is.Zero);
-			Assert.That(root.GetProperty("References").GetArrayLength(), Is.Zero);
-			Assert.That(root.GetProperty("NullInSourceCount").GetInt32(), Is.GreaterThan(0));
-			Assert.That(root.GetProperty("NullInSourceReferences").GetArrayLength(), Is.GreaterThan(0));
-			Assert.That(json, Does.Contain("\"Reason\": \"NullInSource\""));
-			Assert.That(json, Does.Contain("\"FieldPath\": \"m_Shader\""));
-		}
+		await Assert.That(root.GetProperty("TotalCount").GetInt32()).IsZero();
+		await Assert.That(root.GetProperty("References").GetArrayLength()).IsZero();
+		await Assert.That(root.GetProperty("NullInSourceCount").GetInt32()).IsGreaterThan(0);
+		await Assert.That(root.GetProperty("NullInSourceReferences").GetArrayLength()).IsGreaterThan(0);
+		await Assert.That(json).Contains("\"Reason\": \"NullInSource\"");
+		await Assert.That(json).Contains("\"FieldPath\": \"m_Shader\"");
+
 	}
 
 	[Test]
-	public void CleanExportWritesEmptyReport()
+	public async Task CleanExportWritesEmptyReport()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -73,15 +69,13 @@ internal class MissingReferencesReportTests
 
 		Export(fileSystem, collection);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists(ReportPath), Is.True);
-			Assert.That(fileSystem.File.ReadAllText(ReportPath), Does.Contain("\"TotalCount\": 0"));
-		}
+		await Assert.That(fileSystem.File.Exists(ReportPath)).IsTrue();
+		await Assert.That(fileSystem.File.ReadAllText(ReportPath)).Contains("\"TotalCount\": 0");
+
 	}
 
 	[Test]
-	public void StrictModeThrowsAfterWritingReport()
+	public async Task StrictModeThrowsAfterWritingReport()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -89,7 +83,7 @@ internal class MissingReferencesReportTests
 		SetPathID(material.Shader_C21, 123456789L);
 
 		Assert.Throws<InvalidOperationException>(() => Export(fileSystem, collection, settings => settings.ExportSettings.FailOnMissingReferences = true));
-		Assert.That(fileSystem.File.Exists(ReportPath), Is.True);
+		await Assert.That(fileSystem.File.Exists(ReportPath)).IsTrue();
 	}
 
 	private static void Export(VirtualFileSystem fileSystem, ProcessedAssetCollection collection, Action<FullConfiguration>? configure = null)
@@ -101,8 +95,8 @@ internal class MissingReferencesReportTests
 
 	private static void SetPathID(object pptr, long pathID)
 	{
-		FieldInfo? field = pptr.GetType().GetField("m_PathID_", BindingFlags.Instance | BindingFlags.NonPublic);
-		Assert.That(field, Is.Not.Null, $"Could not find m_PathID_ on {pptr.GetType()}");
+		FieldInfo? field = pptr.GetType().GetField("m_PathID_", BindingFlags.Instance | BindingFlags.NonPublic)
+			?? throw new InvalidOperationException($"Could not find m_PathID_ on {pptr.GetType()}");
 		field.SetValue(pptr, pathID);
 	}
 

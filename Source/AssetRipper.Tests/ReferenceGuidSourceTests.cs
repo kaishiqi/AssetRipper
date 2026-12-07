@@ -17,56 +17,54 @@ internal class ReferenceGuidSourceTests
 	private const string MetaPath = "/output/ExportedProject/Assets/Mesh/Mesh.asset.meta";
 
 	[Test]
-	public void MatchingPathReusesReferenceGuid()
+	public async Task MatchingPathReusesReferenceGuid()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/ExportedProject/Assets/Mesh/Mesh.asset.meta", KnownGuid);
 
 		Export(fileSystem, settings => settings.ExportSettings.ReferenceProjectPath = "/reference");
 
-		Assert.That(ReadGuid(fileSystem, MetaPath), Is.EqualTo(KnownGuid));
+		await Assert.That(ReadGuid(fileSystem, MetaPath)).IsEqualTo(KnownGuid);
 	}
 
 	[Test]
-	public void EmptyReferenceGeneratesNewGuids()
+	public async Task EmptyReferenceGeneratesNewGuids()
 	{
 		VirtualFileSystem fileSystem = new();
 
 		string firstGuid = ExportAndReadGuid(fileSystem);
 		string secondGuid = ExportAndReadGuid(new VirtualFileSystem());
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(firstGuid, Is.Not.EqualTo(KnownGuid));
-			Assert.That(secondGuid, Is.Not.EqualTo(KnownGuid));
-			Assert.That(firstGuid, Is.Not.EqualTo(secondGuid));
-		}
+		await Assert.That(firstGuid).IsNotEqualTo(KnownGuid);
+		await Assert.That(secondGuid).IsNotEqualTo(KnownGuid);
+		await Assert.That(firstGuid).IsNotEqualTo(secondGuid);
+
 	}
 
 	[Test]
-	public void UnmatchedPathFallsBackToNewGuid()
+	public async Task UnmatchedPathFallsBackToNewGuid()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/ExportedProject/Assets/Mesh/Other.asset.meta", KnownGuid);
 
 		Export(fileSystem, settings => settings.ExportSettings.ReferenceProjectPath = "/reference");
 
-		Assert.That(ReadGuid(fileSystem, MetaPath), Is.Not.EqualTo(KnownGuid));
+		await Assert.That(ReadGuid(fileSystem, MetaPath)).IsNotEqualTo(KnownGuid);
 	}
 
 	[Test]
-	public void ReferenceRootWithoutExportedProjectFolderIsSupported()
+	public async Task ReferenceRootWithoutExportedProjectFolderIsSupported()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/Assets/Mesh/Mesh.asset.meta", KnownGuid);
 
 		Export(fileSystem, settings => settings.ExportSettings.ReferenceProjectPath = "/reference");
 
-		Assert.That(ReadGuid(fileSystem, MetaPath), Is.EqualTo(KnownGuid));
+		await Assert.That(ReadGuid(fileSystem, MetaPath)).IsEqualTo(KnownGuid);
 	}
 
 	[Test]
-	public void DuplicateOutputPathsDoNotShareGuid()
+	public async Task DuplicateOutputPathsDoNotShareGuid()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/ExportedProject/Assets/Mesh/Mesh.asset.meta", KnownGuid);
@@ -75,15 +73,13 @@ internal class ReferenceGuidSourceTests
 
 		string firstGuid = ReadGuid(fileSystem, MetaPath);
 		string secondGuid = ReadGuid(fileSystem, "/output/ExportedProject/Assets/Mesh/Mesh_0.asset.meta");
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(firstGuid, Is.EqualTo(KnownGuid));
-			Assert.That(secondGuid, Is.Not.EqualTo(KnownGuid));
-		}
+		await Assert.That(firstGuid).IsEqualTo(KnownGuid);
+		await Assert.That(secondGuid).IsNotEqualTo(KnownGuid);
+
 	}
 
 	[Test]
-	public void ReferenceGuidIsNotReusedByTwoCollections()
+	public async Task ReferenceGuidIsNotReusedByTwoCollections()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/ExportedProject/Assets/Mesh/Mesh.asset.meta", KnownGuid);
@@ -93,15 +89,13 @@ internal class ReferenceGuidSourceTests
 
 		string firstGuid = ReadGuid(fileSystem, MetaPath);
 		string secondGuid = ReadGuid(fileSystem, "/output/ExportedProject/Assets/Mesh/Other.asset.meta");
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(firstGuid, Is.Not.EqualTo(secondGuid));
-			Assert.That(firstGuid == KnownGuid ^ secondGuid == KnownGuid, Is.True);
-		}
+		await Assert.That(firstGuid).IsNotEqualTo(secondGuid);
+		await Assert.That(firstGuid == KnownGuid ^ secondGuid == KnownGuid).IsTrue();
+
 	}
 
 	[Test]
-	public void ReferencesAreRewritten()
+	public async Task ReferencesAreRewritten()
 	{
 		const string oldGuid = "11111111111111111111111111111111";
 		VirtualFileSystem fileSystem = new();
@@ -116,15 +110,13 @@ internal class ReferenceGuidSourceTests
 
 		GuidReconciler.Reconcile(settings, fileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(ReadGuid(fileSystem, "/output/ExportedProject/Assets/Mesh/Mesh.asset.meta"), Is.EqualTo(KnownGuid));
-			Assert.That(fileSystem.File.ReadAllText("/output/ExportedProject/Assets/Mesh/Mesh.asset"), Does.Contain(KnownGuid));
-		}
+		await Assert.That(ReadGuid(fileSystem, "/output/ExportedProject/Assets/Mesh/Mesh.asset.meta")).IsEqualTo(KnownGuid);
+		await Assert.That(fileSystem.File.ReadAllText("/output/ExportedProject/Assets/Mesh/Mesh.asset")).Contains(KnownGuid);
+
 	}
 
 	[Test]
-	public void GuidMapIsWritten()
+	public async Task GuidMapIsWritten()
 	{
 		VirtualFileSystem fileSystem = new();
 		WriteMeta(fileSystem, "/reference/ExportedProject/Assets/Mesh/Mesh.asset.meta", KnownGuid);
@@ -132,12 +124,10 @@ internal class ReferenceGuidSourceTests
 		Export(fileSystem, settings => settings.ExportSettings.ReferenceProjectPath = "/reference");
 
 		string guidMapPath = "/output/AuxiliaryFiles/guid-map.json";
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists(guidMapPath), Is.True);
-			Assert.That(fileSystem.File.ReadAllText(guidMapPath), Does.Contain("Assets/Mesh/Mesh.asset"));
-			Assert.That(fileSystem.File.ReadAllText(guidMapPath), Does.Contain(KnownGuid));
-		}
+		await Assert.That(fileSystem.File.Exists(guidMapPath)).IsTrue();
+		await Assert.That(fileSystem.File.ReadAllText(guidMapPath)).Contains("Assets/Mesh/Mesh.asset");
+		await Assert.That(fileSystem.File.ReadAllText(guidMapPath)).Contains(KnownGuid);
+
 	}
 
 	private static string ExportAndReadGuid(VirtualFileSystem fileSystem)

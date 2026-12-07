@@ -15,7 +15,7 @@ internal class MissingTypeTreeReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/missing-typetree.json";
 
 	[Test]
-	public void ProcessedCollectionsAreIgnored()
+	public async Task ProcessedCollectionsAreIgnored()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -24,12 +24,10 @@ internal class MissingTypeTreeReportTests
 		WriteReport(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"TypelessCollectionCount\": 0"));
-			Assert.That(json, Does.Contain("\"TypelessMonoBehaviourCount\": 0"));
-			Assert.That(json, Does.Contain("\"Collections\": []"));
-		}
+		await Assert.That(json).Contains("\"TypelessCollectionCount\": 0");
+		await Assert.That(json).Contains("\"TypelessMonoBehaviourCount\": 0");
+		await Assert.That(json).Contains("\"Collections\": []");
+
 	}
 
 	private static void WriteReport(VirtualFileSystem fileSystem, ProcessedAssetCollection collection)

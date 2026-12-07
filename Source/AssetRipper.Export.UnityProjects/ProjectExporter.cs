@@ -4,7 +4,6 @@ using AssetRipper.Export.UnityProjects.Diagnostics;
 using AssetRipper.Export.UnityProjects.MissingReferences;
 using AssetRipper.Import.Configuration;
 using AssetRipper.Import.Logging;
-using AssetRipper.SourceGenerated;
 
 namespace AssetRipper.Export.UnityProjects;
 

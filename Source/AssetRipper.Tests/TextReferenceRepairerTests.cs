@@ -12,7 +12,7 @@ internal class TextReferenceRepairerTests
 	private const string ReportPath = "/output/AuxiliaryFiles/renamed-textures.json";
 
 	[Test]
-	public void AtlasPageNameIsRepairedFromRename()
+	public async Task AtlasPageNameIsRepairedFromRename()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -31,18 +31,16 @@ internal class TextReferenceRepairerTests
 		TextReferenceRepairer.Repair(CreateSettings(), fileSystem, [rename]);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("rukou_0.png\nsize: 1024,1024"));
-			Assert.That(json, Does.Contain("\"OldName\": \"rukou.png\""));
-			Assert.That(json, Does.Contain("\"NewName\": \"rukou_0.png\""));
-			Assert.That(json, Does.Contain("\"RepairedFileCount\": 1"));
-			Assert.That(json, Does.Contain("\"UnresolvedCount\": 0"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("rukou_0.png\nsize: 1024,1024");
+		await Assert.That(json).Contains("\"OldName\": \"rukou.png\"");
+		await Assert.That(json).Contains("\"NewName\": \"rukou_0.png\"");
+		await Assert.That(json).Contains("\"RepairedFileCount\": 1");
+		await Assert.That(json).Contains("\"UnresolvedCount\": 0");
+
 	}
 
 	[Test]
-	public void AtlasPageWithoutExtensionKeepsTheRenameStyle()
+	public async Task AtlasPageWithoutExtensionKeepsTheRenameStyle()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -60,11 +58,11 @@ internal class TextReferenceRepairerTests
 
 		TextReferenceRepairer.Repair(CreateSettings(), fileSystem, [rename]);
 
-		Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("rukou_0\nsize: 512,512"));
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("rukou_0\nsize: 512,512");
 	}
 
 	[Test]
-	public void PageFoundInAnotherDirectoryIsNotReported()
+	public async Task PageFoundInAnotherDirectoryIsNotReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -84,16 +82,14 @@ internal class TextReferenceRepairerTests
 		TextReferenceRepairer.Repair(CreateSettings(), fileSystem, [rename]);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("fire_2.png"));
-			Assert.That(json, Does.Contain("\"UnresolvedCount\": 0"));
-			Assert.That(json, Does.Contain("\"Repairs\": []"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("fire_2.png");
+		await Assert.That(json).Contains("\"UnresolvedCount\": 0");
+		await Assert.That(json).Contains("\"Repairs\": []");
+
 	}
 
 	[Test]
-	public void UnmatchedPageIsReported()
+	public async Task UnmatchedPageIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -111,16 +107,14 @@ internal class TextReferenceRepairerTests
 		TextReferenceRepairer.Repair(CreateSettings(), fileSystem, [rename]);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("missing.png"));
-			Assert.That(json, Does.Contain("\"UnresolvedCount\": 1"));
-			Assert.That(json, Does.Contain("\"Name\": \"missing.png\""));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("missing.png");
+		await Assert.That(json).Contains("\"UnresolvedCount\": 1");
+		await Assert.That(json).Contains("\"Name\": \"missing.png\"");
+
 	}
 
 	[Test]
-	public void ExistingPageIsLeftAlone()
+	public async Task ExistingPageIsLeftAlone()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -139,15 +133,13 @@ internal class TextReferenceRepairerTests
 		TextReferenceRepairer.Repair(CreateSettings(), fileSystem, [rename]);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("hero.png"));
-			Assert.That(json, Does.Contain("\"Repairs\": []"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("hero.png");
+		await Assert.That(json).Contains("\"Repairs\": []");
+
 	}
 
 	[Test]
-	public void RepairCanBeDisabled()
+	public async Task RepairCanBeDisabled()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(SpineDirectory);
@@ -168,12 +160,10 @@ internal class TextReferenceRepairerTests
 		TextReferenceRepairer.Repair(settings, fileSystem, [rename]);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath), Does.StartWith("rukou.png"));
-			Assert.That(json, Does.Contain("\"TotalRenameCount\": 1"));
-			Assert.That(json, Does.Contain("\"Repairs\": []"));
-		}
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath)).StartsWith("rukou.png");
+		await Assert.That(json).Contains("\"TotalRenameCount\": 1");
+		await Assert.That(json).Contains("\"Repairs\": []");
+
 	}
 
 	private static FullConfiguration CreateSettings()

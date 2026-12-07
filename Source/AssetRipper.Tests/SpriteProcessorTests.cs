@@ -20,62 +20,56 @@ internal class SpriteProcessorTests
 	private const float Tolerance = 0.0001f;
 
 	[Test]
-	public void NonAtlasSpriteKeepsSerializedRect()
+	public async Task NonAtlasSpriteKeepsSerializedRect()
 	{
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
 		ISprite sprite = CreateTightSprite(collection);
 
 		new SpriteProcessor().Process(CreateGameData(collection));
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(sprite.Rect.X, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(sprite.Rect.Y, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(sprite.Rect.Width, Is.EqualTo(83.0f).Within(Tolerance));
-			Assert.That(sprite.Rect.Height, Is.EqualTo(83.0f).Within(Tolerance));
-			Assert.That(sprite.Pivot!.X, Is.EqualTo(0.5f).Within(Tolerance));
-			Assert.That(sprite.Pivot.Y, Is.EqualTo(0.5f).Within(Tolerance));
-			Assert.That(sprite.Offset.X, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(sprite.Offset.Y, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(sprite.RD.TextureRectOffset.X, Is.EqualTo(TextureRectX).Within(Tolerance));
-			Assert.That(sprite.RD.TextureRectOffset.Y, Is.EqualTo(TextureRectY).Within(Tolerance));
-		}
+		await Assert.That(sprite.Rect.X).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(sprite.Rect.Y).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(sprite.Rect.Width).IsEqualTo(83.0f).Within(Tolerance);
+		await Assert.That(sprite.Rect.Height).IsEqualTo(83.0f).Within(Tolerance);
+		await Assert.That(sprite.Pivot!.X).IsEqualTo(0.5f).Within(Tolerance);
+		await Assert.That(sprite.Pivot.Y).IsEqualTo(0.5f).Within(Tolerance);
+		await Assert.That(sprite.Offset.X).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(sprite.Offset.Y).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(sprite.RD.TextureRectOffset.X).IsEqualTo(TextureRectX).Within(Tolerance);
+		await Assert.That(sprite.RD.TextureRectOffset.Y).IsEqualTo(TextureRectY).Within(Tolerance);
+
 	}
 
 	[Test]
-	public void NonAtlasSpriteRectIsNotReplacedByTextureRect()
+	public async Task NonAtlasSpriteRectIsNotReplacedByTextureRect()
 	{
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
 		ISprite sprite = CreateTightSprite(collection);
 
 		new SpriteProcessor().Process(CreateGameData(collection));
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(sprite.Rect.Width, Is.Not.EqualTo(sprite.RD.TextureRect.Width).Within(Tolerance));
-			Assert.That(sprite.Rect.Height, Is.Not.EqualTo(sprite.RD.TextureRect.Height).Within(Tolerance));
-		}
+		await Assert.That(MathF.Abs(sprite.Rect.Width - sprite.RD.TextureRect.Width)).IsGreaterThan(Tolerance);
+		await Assert.That(MathF.Abs(sprite.Rect.Height - sprite.RD.TextureRect.Height)).IsGreaterThan(Tolerance);
+
 	}
 
 	[Test]
-	public void GetSpriteCoordinatesInAtlasWithoutAtlasReturnsFalseAndOriginalValues()
+	public async Task GetSpriteCoordinatesInAtlasWithoutAtlasReturnsFalseAndOriginalValues()
 	{
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
 		ISprite sprite = CreateTightSprite(collection);
 
 		bool result = sprite.GetSpriteCoordinatesInAtlas(null, out RectangleF rect, out Vector2 pivot, out Vector4 border);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(result, Is.False);
-			Assert.That(rect.X, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(rect.Y, Is.EqualTo(0.0f).Within(Tolerance));
-			Assert.That(rect.Width, Is.EqualTo(83.0f).Within(Tolerance));
-			Assert.That(rect.Height, Is.EqualTo(83.0f).Within(Tolerance));
-			Assert.That(pivot.X, Is.EqualTo(0.5f).Within(Tolerance));
-			Assert.That(pivot.Y, Is.EqualTo(0.5f).Within(Tolerance));
-			Assert.That(border, Is.EqualTo(Vector4.Zero));
-		}
+		await Assert.That(result).IsFalse();
+		await Assert.That(rect.X).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(rect.Y).IsEqualTo(0.0f).Within(Tolerance);
+		await Assert.That(rect.Width).IsEqualTo(83.0f).Within(Tolerance);
+		await Assert.That(rect.Height).IsEqualTo(83.0f).Within(Tolerance);
+		await Assert.That(pivot.X).IsEqualTo(0.5f).Within(Tolerance);
+		await Assert.That(pivot.Y).IsEqualTo(0.5f).Within(Tolerance);
+		await Assert.That(border).IsEqualTo(Vector4.Zero);
+
 	}
 
 	private static ISprite CreateTightSprite(ProcessedAssetCollection collection)

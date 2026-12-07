@@ -24,7 +24,7 @@ internal class AssetReferenceReportTests
 	private const string MissingGuid = "cccccccccccccccccccccccccccccccc";
 
 	[Test]
-	public void AssetReferenceGuidsAreClassified()
+	public async Task AssetReferenceGuidsAreClassified()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(AssetsPath + "/Data");
@@ -44,18 +44,16 @@ internal class AssetReferenceReportTests
 		WriteReport(fileSystem);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"CatalogFound\": true"));
-			Assert.That(json, Does.Contain("\"UnityGuidCount\": 1"));
-			Assert.That(json, Does.Contain("\"CatalogKeyCount\": 1"));
-			Assert.That(json, Does.Contain("\"MissingCount\": 1"));
-			Assert.That(json, Does.Contain("Assets/Data/Config.asset"));
-		}
+		await Assert.That(json).Contains("\"CatalogFound\": true");
+		await Assert.That(json).Contains("\"UnityGuidCount\": 1");
+		await Assert.That(json).Contains("\"CatalogKeyCount\": 1");
+		await Assert.That(json).Contains("\"MissingCount\": 1");
+		await Assert.That(json).Contains("Assets/Data/Config.asset");
+
 	}
 
 	[Test]
-	public void MissingCatalogLeavesUnknownGuidsUnclassified()
+	public async Task MissingCatalogLeavesUnknownGuidsUnclassified()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(AssetsPath + "/Data");
@@ -68,11 +66,9 @@ internal class AssetReferenceReportTests
 		WriteReport(fileSystem);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"CatalogFound\": false"));
-			Assert.That(json, Does.Contain("\"MissingCount\": 1"));
-		}
+		await Assert.That(json).Contains("\"CatalogFound\": false");
+		await Assert.That(json).Contains("\"MissingCount\": 1");
+
 	}
 
 	private static string CreateCatalog(string key)

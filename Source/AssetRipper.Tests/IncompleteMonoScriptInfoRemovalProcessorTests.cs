@@ -15,7 +15,7 @@ internal class IncompleteMonoScriptInfoRemovalProcessorTests
 	private const string GeneratedDataName = "MonoScriptData";
 
 	[Test]
-	public void IncompleteGeneratedTypeIsRemoved()
+	public async Task IncompleteGeneratedTypeIsRemoved()
 	{
 		using MonoManager manager = new(_ => { });
 		AssemblyDefinition assembly = LoadIntoManager(manager, module =>
@@ -23,28 +23,22 @@ internal class IncompleteMonoScriptInfoRemovalProcessorTests
 
 		RunProcessor(manager);
 
-		Assert.Multiple(() =>
-		{
-			Assert.That(assembly.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName), Is.False);
-			AssemblyDefinition saved = ReadSavedAssembly(manager, assembly);
-			Assert.That(saved.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName), Is.False);
-		});
+		await Assert.That(assembly.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName)).IsFalse();
+		AssemblyDefinition saved = ReadSavedAssembly(manager, assembly);
+		await Assert.That(saved.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName)).IsFalse();
 	}
 
 	[Test]
-	public void GeneratedTypeWithGetMethodIsKept()
+	public async Task GeneratedTypeWithGetMethodIsKept()
 	{
 		using MonoManager manager = new(_ => { });
 		AssemblyDefinition assembly = LoadIntoManager(manager, AddCompleteGeneratedType);
 
 		RunProcessor(manager);
 
-		Assert.Multiple(() =>
-		{
-			Assert.That(assembly.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName), Is.True);
-			AssemblyDefinition saved = ReadSavedAssembly(manager, assembly);
-			Assert.That(saved.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName), Is.True);
-		});
+		await Assert.That(assembly.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName)).IsTrue();
+		AssemblyDefinition saved = ReadSavedAssembly(manager, assembly);
+		await Assert.That(saved.ManifestModule!.TopLevelTypes.Any(type => type.Name == GeneratedTypeName)).IsTrue();
 	}
 
 	private static void RunProcessor(MonoManager manager)

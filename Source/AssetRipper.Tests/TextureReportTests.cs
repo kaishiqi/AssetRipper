@@ -15,7 +15,7 @@ internal class TextureReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/texture-report.json";
 
 	[Test]
-	public void PlaceholderTextureIsReported()
+	public async Task PlaceholderTextureIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -24,16 +24,14 @@ internal class TextureReportTests
 		WriteReport(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"TotalCount\": 1"));
-			Assert.That(json, Does.Contain("\"PlaceholderCount\": 1"));
-			Assert.That(json, Does.Contain("\"Width\": 0"));
-		}
+		await Assert.That(json).Contains("\"TotalCount\": 1");
+		await Assert.That(json).Contains("\"PlaceholderCount\": 1");
+		await Assert.That(json).Contains("\"Width\": 0");
+
 	}
 
 	[Test]
-	public void NonTextureAssetIsNotCounted()
+	public async Task NonTextureAssetIsNotCounted()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -41,7 +39,7 @@ internal class TextureReportTests
 
 		WriteReport(fileSystem, collection);
 
-		Assert.That(fileSystem.File.ReadAllText(ReportPath), Does.Contain("\"TotalCount\": 0"));
+		await Assert.That(fileSystem.File.ReadAllText(ReportPath)).Contains("\"TotalCount\": 0");
 	}
 
 	private static void WriteReport(VirtualFileSystem fileSystem, ProcessedAssetCollection collection)

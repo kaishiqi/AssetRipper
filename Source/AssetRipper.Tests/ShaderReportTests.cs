@@ -18,7 +18,7 @@ internal class ShaderReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/shader-report.json";
 
 	[Test]
-	public void ReportDescribesPassStructure()
+	public async Task ReportDescribesPassStructure()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -34,19 +34,17 @@ internal class ShaderReportTests
 		WriteReport(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"TotalCount\": 1"));
-			Assert.That(json, Does.Contain("\"ShaderName\": \"Test/Dummy\""));
-			Assert.That(json, Does.Contain("\"PassCount\": 2"));
-			Assert.That(json, Does.Contain("\"MultiPassCount\": 1"));
-			Assert.That(json, Does.Contain("\"Queue\": \"3000\""));
-			Assert.That(json, Does.Contain("\"HasCustomStencil\": true"));
-		}
+		await Assert.That(json).Contains("\"TotalCount\": 1");
+		await Assert.That(json).Contains("\"ShaderName\": \"Test/Dummy\"");
+		await Assert.That(json).Contains("\"PassCount\": 2");
+		await Assert.That(json).Contains("\"MultiPassCount\": 1");
+		await Assert.That(json).Contains("\"Queue\": \"3000\"");
+		await Assert.That(json).Contains("\"HasCustomStencil\": true");
+
 	}
 
 	[Test]
-	public void DuplicateShaderNamesAreReported()
+	public async Task DuplicateShaderNamesAreReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -56,12 +54,10 @@ internal class ShaderReportTests
 		WriteReport(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"DuplicateNameCount\": 1"));
-			Assert.That(json, Does.Contain("\"Name\": \"Test/Duplicate\""));
-			Assert.That(json, Does.Contain("\"Count\": 2"));
-		}
+		await Assert.That(json).Contains("\"DuplicateNameCount\": 1");
+		await Assert.That(json).Contains("\"Name\": \"Test/Duplicate\"");
+		await Assert.That(json).Contains("\"Count\": 2");
+
 	}
 
 	private static void CreateNamedShader(ProcessedAssetCollection collection, string name)

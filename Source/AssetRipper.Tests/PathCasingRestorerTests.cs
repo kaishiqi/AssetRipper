@@ -11,7 +11,7 @@ internal class PathCasingRestorerTests
 	private const string CanonicalDirectory = ProjectRoot + "/Assets/Resources/SpriteAssets/Sub";
 
 	[Test]
-	public void DirectoryCasingIsRestoredFromReference()
+	public async Task DirectoryCasingIsRestoredFromReference()
 	{
 		VirtualFileSystem fileSystem = new();
 		CreateDirectory(fileSystem, "/reference/ExportedProject/Assets/Resources/SpriteAssets/Sub");
@@ -25,17 +25,15 @@ internal class PathCasingRestorerTests
 
 		PathCasingRestorer.Restore(settings, fileSystem);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.Directory.Exists(CanonicalDirectory), Is.True);
-			Assert.That(fileSystem.Directory.Exists(LowercaseDirectory), Is.False);
-			Assert.That(fileSystem.File.ReadAllText(CanonicalDirectory + "/icon.png"), Is.EqualTo("content"));
-			Assert.That(fileSystem.File.ReadAllText(CanonicalDirectory + "/sub/data.txt"), Is.EqualTo("data"));
-		}
+		await Assert.That(fileSystem.Directory.Exists(CanonicalDirectory)).IsTrue();
+		await Assert.That(fileSystem.Directory.Exists(LowercaseDirectory)).IsFalse();
+		await Assert.That(fileSystem.File.ReadAllText(CanonicalDirectory + "/icon.png")).IsEqualTo("content");
+		await Assert.That(fileSystem.File.ReadAllText(CanonicalDirectory + "/sub/data.txt")).IsEqualTo("data");
+
 	}
 
 	[Test]
-	public void NoReferenceLeavesPathsUnchanged()
+	public async Task NoReferenceLeavesPathsUnchanged()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(LowercaseDirectory);
@@ -45,7 +43,7 @@ internal class PathCasingRestorerTests
 
 		PathCasingRestorer.Restore(settings, fileSystem);
 
-		Assert.That(fileSystem.Directory.Exists(LowercaseDirectory), Is.True);
+		await Assert.That(fileSystem.Directory.Exists(LowercaseDirectory)).IsTrue();
 	}
 
 	private static void CreateDirectory(FileSystem fileSystem, string path)

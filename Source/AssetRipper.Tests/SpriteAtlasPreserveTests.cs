@@ -16,7 +16,7 @@ internal class SpriteAtlasPreserveTests
 	private const string AtlasPath = "/output/ExportedProject/Assets/SpriteAtlas/TestAtlas.spriteatlas";
 
 	[Test]
-	public void PreserveExportsSpriteAtlas()
+	public async Task PreserveExportsSpriteAtlas()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -26,16 +26,14 @@ internal class SpriteAtlasPreserveTests
 
 		Export(fileSystem, collection, settings => settings.ExportSettings.PreserveSpriteAtlases = true);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(fileSystem.File.Exists(AtlasPath), Is.True);
-			Assert.That(fileSystem.File.Exists(AtlasPath + ".meta"), Is.True);
-			Assert.That(fileSystem.File.ReadAllText(AtlasPath + ".meta"), Does.Contain("SpriteAtlasImporter"));
-		}
+		await Assert.That(fileSystem.File.Exists(AtlasPath)).IsTrue();
+		await Assert.That(fileSystem.File.Exists(AtlasPath + ".meta")).IsTrue();
+		await Assert.That(fileSystem.File.ReadAllText(AtlasPath + ".meta")).Contains("SpriteAtlasImporter");
+
 	}
 
 	[Test]
-	public void UnpackDoesNotExportSpriteAtlas()
+	public async Task UnpackDoesNotExportSpriteAtlas()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -44,7 +42,7 @@ internal class SpriteAtlasPreserveTests
 
 		Export(fileSystem, collection);
 
-		Assert.That(fileSystem.File.Exists(AtlasPath), Is.False);
+		await Assert.That(fileSystem.File.Exists(AtlasPath)).IsFalse();
 	}
 
 	private static void Export(VirtualFileSystem fileSystem, ProcessedAssetCollection collection, Action<FullConfiguration>? configure = null)

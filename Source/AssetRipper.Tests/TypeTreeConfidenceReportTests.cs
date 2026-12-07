@@ -15,7 +15,7 @@ internal class TypeTreeConfidenceReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/typetree-confidence.json";
 
 	[Test]
-	public void ProcessedCollectionsAreIgnored()
+	public async Task ProcessedCollectionsAreIgnored()
 	{
 		VirtualFileSystem fileSystem = new();
 		ProcessedAssetCollection collection = AssetCreator.CreateCollection(UnityVersion.V_2022);
@@ -24,12 +24,10 @@ internal class TypeTreeConfidenceReportTests
 		WriteReport(fileSystem, collection);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"EvaluatedCount\": 0"));
-			Assert.That(json, Does.Contain("\"SuspiciousCount\": 0"));
-			Assert.That(json, Does.Contain("\"Entries\": []"));
-		}
+		await Assert.That(json).Contains("\"EvaluatedCount\": 0");
+		await Assert.That(json).Contains("\"SuspiciousCount\": 0");
+		await Assert.That(json).Contains("\"Entries\": []");
+
 	}
 
 	private static void WriteReport(VirtualFileSystem fileSystem, ProcessedAssetCollection collection)

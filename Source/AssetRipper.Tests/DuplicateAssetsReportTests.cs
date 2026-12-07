@@ -10,7 +10,7 @@ internal class DuplicateAssetsReportTests
 	private const string ReportPath = "/output/AuxiliaryFiles/duplicate-assets.json";
 
 	[Test]
-	public void NumberedCopyNextToBaseAssetIsReported()
+	public async Task NumberedCopyNextToBaseAssetIsReported()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(TextureDirectory);
@@ -21,24 +21,22 @@ internal class DuplicateAssetsReportTests
 		DuplicateAssetsReport.Write(CreateSettings(), fileSystem);
 
 		string json = fileSystem.File.ReadAllText(ReportPath);
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(json, Does.Contain("\"TotalPairCount\": 1"));
-			Assert.That(json, Does.Contain("Assets/Texture2D/icon.png"));
-			Assert.That(json, Does.Contain("Assets/Texture2D/icon_0.png"));
-			Assert.That(json, Does.Not.Contain("other_5.png"));
-		}
+		await Assert.That(json).Contains("\"TotalPairCount\": 1");
+		await Assert.That(json).Contains("Assets/Texture2D/icon.png");
+		await Assert.That(json).Contains("Assets/Texture2D/icon_0.png");
+		await Assert.That(json).DoesNotContain("other_5.png");
+
 	}
 
 	[Test]
-	public void EmptyProjectWritesEmptyReport()
+	public async Task EmptyProjectWritesEmptyReport()
 	{
 		VirtualFileSystem fileSystem = new();
 		fileSystem.Directory.Create(TextureDirectory);
 
 		DuplicateAssetsReport.Write(CreateSettings(), fileSystem);
 
-		Assert.That(fileSystem.File.ReadAllText(ReportPath), Does.Contain("\"TotalPairCount\": 0"));
+		await Assert.That(fileSystem.File.ReadAllText(ReportPath)).Contains("\"TotalPairCount\": 0");
 	}
 
 	private static FullConfiguration CreateSettings()

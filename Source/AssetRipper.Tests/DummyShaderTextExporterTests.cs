@@ -16,36 +16,34 @@ namespace AssetRipper.Tests;
 internal class DummyShaderTextExporterTests
 {
 	[Test]
-	public void DummyShaderKeepsRenderQueue()
+	public async Task DummyShaderKeepsRenderQueue()
 	{
 		string text = Export(CreateShader());
 
-		Assert.That(text, Does.Contain("\"Queue\"=\"3100\""));
+		await Assert.That(text).Contains("\"Queue\"=\"3100\"");
 	}
 
 	[Test]
-	public void DummyShaderKeepsBlendState()
+	public async Task DummyShaderKeepsBlendState()
 	{
 		string text = Export(CreateShader());
 
-		Assert.That(text, Does.Contain("Blend SrcAlpha OneMinusSrcAlpha"));
+		await Assert.That(text).Contains("Blend SrcAlpha OneMinusSrcAlpha");
 	}
 
 	[Test]
-	public void DummyShaderKeepsZWriteZTestCull()
+	public async Task DummyShaderKeepsZWriteZTestCull()
 	{
 		string text = Export(CreateShader());
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(text, Does.Contain("ZWrite On"));
-			Assert.That(text, Does.Contain("ZTest LEqual"));
-			Assert.That(text, Does.Contain("Cull Back"));
-		}
+		await Assert.That(text).Contains("ZWrite On");
+		await Assert.That(text).Contains("ZTest LEqual");
+		await Assert.That(text).Contains("Cull Back");
+
 	}
 
 	[Test]
-	public void DummyShaderUsesNamedStateProperties()
+	public async Task DummyShaderUsesNamedStateProperties()
 	{
 		IShader shader = CreateShader();
 		ISerializedShaderState state = shader.ParsedForm!.SubShaders[0].Passes[0].State;
@@ -56,27 +54,25 @@ internal class DummyShaderTextExporterTests
 
 		string text = Export(shader);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(text, Does.Contain("Blend [_SrcBlend] [_DstBlend]"));
-			Assert.That(text, Does.Contain("ZWrite [_ZWrite]"));
-			Assert.That(text, Does.Contain("Cull [_Cull]"));
-			Assert.That(text, Does.Contain("_SrcBlend (\"\", Float)"));
-			Assert.That(text, Does.Contain("_ZWrite (\"\", Float)"));
-			Assert.That(text, Does.Contain("_Cull (\"\", Float)"));
-		}
+		await Assert.That(text).Contains("Blend [_SrcBlend] [_DstBlend]");
+		await Assert.That(text).Contains("ZWrite [_ZWrite]");
+		await Assert.That(text).Contains("Cull [_Cull]");
+		await Assert.That(text).Contains("_SrcBlend (\"\", Float)");
+		await Assert.That(text).Contains("_ZWrite (\"\", Float)");
+		await Assert.That(text).Contains("_Cull (\"\", Float)");
+
 	}
 
 	[Test]
-	public void DummyShaderOmitsDefaultStencilState()
+	public async Task DummyShaderOmitsDefaultStencilState()
 	{
 		string text = Export(CreateShader());
 
-		Assert.That(text, Does.Not.Contain("Stencil"));
+		await Assert.That(text).DoesNotContain("Stencil");
 	}
 
 	[Test]
-	public void DummyShaderKeepsStencilState()
+	public async Task DummyShaderKeepsStencilState()
 	{
 		IShader shader = CreateShader();
 		ISerializedShaderState state = shader.ParsedForm!.SubShaders[0].Passes[0].State;
@@ -85,16 +81,14 @@ internal class DummyShaderTextExporterTests
 
 		string text = Export(shader);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(text, Does.Contain("Stencil {"));
-			Assert.That(text, Does.Contain("Ref 3"));
-			Assert.That(text, Does.Contain("Comp Equal"));
-		}
+		await Assert.That(text).Contains("Stencil {");
+		await Assert.That(text).Contains("Ref 3");
+		await Assert.That(text).Contains("Comp Equal");
+
 	}
 
 	[Test]
-	public void DummyShaderKeepsPassCountAndPassNames()
+	public async Task DummyShaderKeepsPassCountAndPassNames()
 	{
 		IShader shader = CreateShader();
 		ISerializedPass secondPass = shader.ParsedForm!.SubShaders[0].Passes.AddNew();
@@ -102,15 +96,13 @@ internal class DummyShaderTextExporterTests
 
 		string text = Export(shader);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(Regex.Matches(text, @"Pass\s*\{").Count, Is.EqualTo(2));
-			Assert.That(text, Does.Contain("Name \"SECOND\""));
-		}
+		await Assert.That(Regex.Matches(text, @"Pass\s*\{").Count).IsEqualTo(2);
+		await Assert.That(text).Contains("Name \"SECOND\"");
+
 	}
 
 	[Test]
-	public void UiShaderUsesUiTemplate()
+	public async Task UiShaderUsesUiTemplate()
 	{
 		IShader shader = CreateShader();
 		AddProperty(shader, "_MainTex", SerializedPropertyType.Texture);
@@ -127,14 +119,12 @@ internal class DummyShaderTextExporterTests
 
 		string text = Export(shader);
 
-		using (Assert.EnterMultipleScope())
-		{
-			Assert.That(text, Does.Contain("UNITY_UI_CLIP_RECT"));
-			Assert.That(text, Does.Contain("v.color * _Color"));
-			Assert.That(text, Does.Contain("ColorMask [_ColorMask]"));
-			Assert.That(text, Does.Contain("Ref [_Stencil]"));
-			Assert.That(text, Does.Not.Contain("Ref 3"));
-		}
+		await Assert.That(text).Contains("UNITY_UI_CLIP_RECT");
+		await Assert.That(text).Contains("v.color * _Color");
+		await Assert.That(text).Contains("ColorMask [_ColorMask]");
+		await Assert.That(text).Contains("Ref [_Stencil]");
+		await Assert.That(text).DoesNotContain("Ref 3");
+
 	}
 
 	private static void AddProperty(IShader shader, string name, SerializedPropertyType type)
@@ -174,7 +164,10 @@ internal class DummyShaderTextExporterTests
 	private static string Export(IShader shader)
 	{
 		using StringWriter writer = new();
-		Assert.That(DummyShaderTextExporter.ExportShader(shader, writer), Is.True);
+		if (!DummyShaderTextExporter.ExportShader(shader, writer))
+		{
+			throw new InvalidOperationException("Failed to export dummy shader text.");
+		}
 		return writer.ToString();
 	}
 }
